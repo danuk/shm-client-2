@@ -5,7 +5,7 @@
     "description": "Настройки клиентского кабинета SHM"
   },
   "fields": [
-    { "name": "SHM_URL", "label": "Адрес API SHM", "type": "url", "required": true, "helpText": "Адрес сервера без /shm и других путей, например https://api.example.org" },
+    { "name": "SHM_URL", "label": "Адрес API SHM", "type": "url", "default": "{{ config.api.url }}", "required": true, "helpText": "Адрес сервера без /shm и других путей, например https://api.example.org" },
     { "name": "SHM_BASE_PATH", "label": "Базовый путь кабинета", "type": "text", "default": "/", "placeholder": "/cabinet" },
     { "name": "APP_NAME", "label": "Название кабинета", "type": "text", "placeholder": "SHM Client" },
     { "name": "APP_DESCRIPTION", "label": "Описание кабинета", "type": "textarea" },
