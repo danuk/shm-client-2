@@ -12,17 +12,22 @@ response="$work_dir/response.json"
 settings="$work_dir/settings.json"
 source=env
 
-if [ "${SHM_CONFIG_URL+x}${SHM_CONFIG_KEY+x}" != "" ]; then
+if [ "${SHM_CONFIG_URL+x}${SHM_CONFIG_NAME+x}${SHM_CONFIG_KEY+x}" != "" ]; then
     source=shm
-    [ -n "${SHM_CONFIG_URL:-}" ] && [ -n "${SHM_CONFIG_KEY:-}" ] ||
-        fail "set both SHM_CONFIG_URL and SHM_CONFIG_KEY"
+    [ -n "${SHM_CONFIG_URL:-}" ] && [ -n "${SHM_CONFIG_NAME:-}" ] && [ -n "${SHM_CONFIG_KEY:-}" ] ||
+        fail "set SHM_CONFIG_URL, SHM_CONFIG_NAME and SHM_CONFIG_KEY"
+    case "$SHM_CONFIG_URL" in
+        *[?#]*) fail "SHM_CONFIG_URL must not contain a query or fragment" ;;
+    esac
     case "$SHM_CONFIG_KEY" in
         *[!A-Za-z0-9_-]*) fail "invalid SHM_CONFIG_KEY" ;;
     esac
+    config_segment=$(jq -nr --arg name "$SHM_CONFIG_NAME" '$name | @uri') ||
+        fail "could not encode SHM_CONFIG_NAME"
     status=$(printf 'Authorization: Bearer %s\n' "$SHM_CONFIG_KEY" |
         curl -q --silent --proto '=http,https' --globoff --connect-timeout 5 --max-time 15 \
             --max-filesize 1048576 --header @- --output "$response" --write-out '%{http_code}' \
-            --url "$SHM_CONFIG_URL") || fail "could not fetch configuration from SHM"
+            --url "${SHM_CONFIG_URL%/}/$config_segment") || fail "could not fetch configuration from SHM"
     [ "$status" = 200 ] || fail "SHM configuration request returned HTTP $status"
 else
     printf '{}\n' > "$response"
@@ -140,5 +145,5 @@ chmod 644 /app/locales/*.json 2>/dev/null || true
 rm -f "$response" "$settings"
 rmdir "$work_dir"
 trap - EXIT
-unset SHM_CONFIG_KEY SHM_CONFIG_URL
+unset SHM_CONFIG_KEY SHM_CONFIG_NAME SHM_CONFIG_URL
 exec nginx -g "daemon off;"

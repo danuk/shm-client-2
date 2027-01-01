@@ -4,7 +4,9 @@ def default_value($field):
 def value($field; $remote):
   if $source == "env" then
     (env[$field.name] // "") |
-    if . == "" then default_value($field) else . end
+    if . == "" and $field.name == "SHM_URL" then env.SHM_HOST // ""
+    elif . == "" then default_value($field)
+    else . end
   elif ($remote[$field.name] == null) then default_value($field)
   else
     $remote[$field.name] |
@@ -20,7 +22,6 @@ def value($field; $remote):
  else error("expected one configuration object")
  end) as $remote |
 reduce $form[0].fields[] as $field ({}; .[$field.name] = value($field; $remote)) |
-if $source == "env" and .SHM_URL == "" then .SHM_URL = (env.SHM_HOST // "") else . end |
 if $source == "shm" then
   if .SHM_URL | test("^https?://([a-zA-Z0-9._-]+|\\[[0-9a-fA-F:.]+\\])(:[0-9]+)?/?\\z") then .SHM_URL |= sub("/$"; "")
   else error("SHM_URL must be an HTTP(S) origin") end |
